@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>商场促销大转盘 - 20区幸运抽奖</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1e5a3a 0%, #0e3a24 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* 主卡片 */
+        .card {
+            background: rgba(255, 248, 225, 0.95);
+            border-radius: 60px 60px 48px 48px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+            padding: 24px 24px 40px;
+            transition: all 0.2s ease;
+            max-width: 700px;
+            width: 100%;
+        }
+
+        /* 标题与规则区 */
+        .title-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title-section h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #c13b1b, #f5b042);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin: 0 0 6px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            letter-spacing: 2px;
+        }
+
+        .sub {
+            color: #5a3e1b;
+            font-weight: 500;
+            background: #f9e7b3;
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+        }
+
+        .rule-box {
+            background: #fef3da;
+            border-radius: 32px;
+            padding: 12px 18px;
+            margin-bottom: 20px;
+            border-left: 8px solid #ff9f4a;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+
+        .rule-box p {
+            margin: 6px 0;
+            font-size: 0.85rem;
+            color: #3d2a12;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .rule-icon {
+            font-size: 1.2rem;
+        }
+
+        .rule-badge {
+            display: inline-block;
+            width: 28px;
+            height: 18px;
+            border-radius: 20px;
+            margin-right: 4px;
+        }
+
+        /* 转盘容器 */
+        .wheel-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin: 10px 0 20px;
+        }
+
+        canvas {
+            background: #faf3e0;
+            border-radius: 50%;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.3), inset 0 2px 5px rgba(255,255,200,0.8);
+            transition: box-shadow 0.2s;
+            width: 100%;
+            height: auto;
+            max-width: 520px;
+            cursor: pointer;
+        }
+
+        /* 固定指针装饰（外置独立视觉） */
+        .pointer-outside {
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 24px solid transparent;
+            border-right: 24px solid transparent;
+            border-top: 52px solid #e33f2e;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+            z-index: 10;
+        }
+        .pointer-outside::after {
+            content: "⭐";
+            position: absolute;
+            top: -56px;
+            left: -14px;
+            font-size: 26px;
+            color: gold;
+            text-shadow: 0 0 3px red;
+        }
+        /* 装饰小圆点 */
+        .wheel-container::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 26px;
+            height: 26px;
+            background: radial-gradient(circle, #ffdd88, #c97e2a);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 15;
+            box-shadow: 0 0 0 4px #fff6e0, 0 0 0 8px #d49b3a;
+            pointer-events: none;
+        }
+
+        /* 按钮与结果区 */
+        .action-area {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spin-btn {
+            background: radial-gradient(circle at 30% 10%, #f5b042, #c13b1b);
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            padding: 14px 32px;
+            border-radius: 60px;
+            width: 80%;
+            max-width: 280px;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #7a2a12;
+            transition: 0.08s linear;
+            font-family: inherit;
+            letter-spacing: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        .spin-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 6px 0 #7a2a12;
+        }
+        .spin-btn.disabled, .spin-btn:disabled {
+            opacity: 0.7;
+            transform: translateY(0);
+            cursor: not-allowed;
+            filter: grayscale(0.1);
+            box-shadow: 0 8px 0 #7a2a12;
+        }
+
+        .result-panel {
+            background: #2d2418;
+            border-radius: 50px;
+            margin-top: 24px;
+            padding: 14px 20px;
+            color: #ffefcf;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            backdrop-filter: blur(2px);
+        }
+        .prize-label {
+            font-size: 1rem;
+            background: #4a3520;
+            padding: 5px 14px;
+            border-radius: 30px;
+        }
+        .prize-value {
+            font-size: 2rem;
+            font-weight: bold;
+            background: #f1c40f;
+            color: #2c1a0a;
+            padding: 4px 22px;
+            border-radius: 48px;
+            font-family: monospace;
+            letter-spacing: 2px;
+            box-shadow: inset 0 1px 3px #fff9cf, 0 2px 6px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease;
+        }
+        .info-tip {
+            font-size: 0.75rem;
+            color: #ffd58c;
+            text-align: center;
+            margin-top: 12px;
+        }
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 16px;
+            color: #c9aa6b;
+        }
+        @media (max-width: 550px) {
+            .card { padding: 16px; }
+            .spin-btn { font-size: 1.4rem; padding: 10px 20px; letter-spacing: 2px; }
+            .prize-value { font-size: 1.5rem; padding: 2px 18px; }
+            .rule-box p { font-size: 0.7rem; }
+            .pointer-outside { top: -22px; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 42px solid #e33f2e; }
+            .pointer-outside::after { top: -44px; left: -12px; font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="title-section">
+        <h1>🎡 幸运大转盘 🎁</h1>
+        <div class="sub">购物满100元 欢乐转转转</div>
+    </div>
+    <div class="rule-box">
+        <p><span class="rule-icon">⬜</span> 白色区域 (13格) → 谢谢参与，无购物券</p>
+        <p><span class="rule-icon">🟡</span> 黄色区域 (2格) → 50元购物券</p>
+        <p><span class="rule-icon">🔴</span> 红色区域 (1格) → 100元购物券</p>
+        <p><span class="rule-icon">🟢</span> 绿色区域 (4格) → 20元购物券</p>
+        <p><span class="rule-icon">🎯</span> 转动1圈以上有效，指针所指即奖励！</p>
+    </div>
+
+    <div class="wheel-container">
+        <canvas id="wheelCanvas" width="500" height="500" style="width:100%; height:auto; max-width:520px; aspect-ratio:1/1"></canvas>
+        <div class="pointer-outside"></div>
+    </div>
+
+    <div class="action-area">
+        <button class="spin-btn" id="spinButton">开始转动</button>
+        <div class="result-panel">
+            <span class="prize-label">🏆 本次获得 🏆</span>
+            <span class="prize-value" id="prizeDisplay">— 元</span>
+        </div>
+        <div class="info-tip">✨ 转盘旋转2~6圈后停止，公平随机 ✨</div>
+    </div>
+    <footer>每消费100元获得1次转动机会 | 祝您好运</footer>
+</div>
+
+<script>
+    (function(){
+        // ======================= 20个扇区配置（按用户指定顺序）=======================
+        // 索引0:黄  1:白  2:白  3:白  4:黄  5:白  6:白  7:绿  8:白  9:白
+        // 10:绿 11:白 12:白 13:绿 14:白 15:绿 16:白 17:白 18:红 19:白
+        const SEGMENTS_CONFIG = [
+            { color: "#F4D03F", value: 50, shortName: "¥50", display: "¥50" },     // 0 黄
+            { color: "#F8F9FA", value: 0, shortName: "谢谢", display: "谢谢" },      // 1 白
+            { color: "#F5F5F5", value: 0, shortName: "谢谢", display: "谢谢" },      // 2 白
+            { color: "#F0F0F0", value: 0, shortName: "谢谢", display: "谢谢" },      // 3 白
+            { color: "#F4D03F", value: 50, shortName: "¥50", display: "¥50" },     // 4 黄
+            { color: "#F8F9FA", value: 0, shortName: "谢谢", display: "谢谢" },      // 5 白
+            { color: "#F5F5F5", value: 0, shortName: "谢谢", display: "谢谢" },      // 6 白
+            { color: "#2ECC71", value: 20, shortName: "¥20", display: "¥20" },      // 7 绿
+            { color: "#F0F0F0", value: 0, shortName: "谢谢", display: "谢谢" },      // 8 白
+            { color: "#F8F9FA", value: 0, shortName: "谢谢", display: "谢谢" },      // 9 白
+            { color: "#27AE60", value: 20, shortName: "¥20", display: "¥20" },      // 10 绿
+            { color: "#F5F5F5", value: 0, shortName: "谢谢", display: "谢谢" },      // 11 白
+            { color: "#F0F0F0", value: 0, shortName: "谢谢", display: "谢谢" },      // 12 白
+            { color: "#2ECC71", value: 20, shortName: "¥20", display: "¥20" },      // 13 绿
+            { color: "#F8F9FA", value: 0, shortName: "谢谢", display: "谢谢" },      // 14 白
+            { color: "#27AE60", value: 20, shortName: "¥20", display: "¥20" },      // 15 绿
+            { color: "#F5F5F5", value: 0, shortName: "谢谢", display: "谢谢" },      // 16 白
+            { color: "#F0F0F0", value: 0, shortName: "谢谢", display: "谢谢" },      // 17 白
+            { color: "#E74C3C", value: 100, shortName: "¥100", display: "¥100" },   // 18 红
+            { color: "#F8F9FA", value: 0, shortName: "谢谢", display: "谢谢" }       // 19 白
+        ];
+        
+        const SEGMENT_COUNT = SEGMENTS_CONFIG.length;  // = 20
+        const ANGLE_STEP = (Math.PI * 2) / SEGMENT_COUNT;   // 每个扇区弧度 18°
+        
+        // 预计算每个扇区的起始角度和终止角度 (基准，0弧度 = 右侧水平线)
+        let segmentsAngles = [];
+        for (let i = 0; i < SEGMENT_COUNT; i++) {
+            let start = i * ANGLE_STEP;
+            let end = (i + 1) * ANGLE_STEP;
+            segmentsAngles.push({
+                start: start,
+                end: end,
+                color: SEGMENTS_CONFIG[i].color,
+                value: SEGMENTS_CONFIG[i].value,
+                shortName: SEGMENTS_CONFIG[i].shortName,
+                display: SEGMENTS_CONFIG[i].display
+            });
+        }
+
+        // DOM 元素
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinButton');
+        const prizeDisplaySpan = document.getElementById('prizeDisplay');
+
+        // 尺寸参数
+        let width, height, centerX, centerY, radius;
+        
+        // 当前转盘的基准旋转弧度 (模 2PI)
+        let currentRotationMod = 0;
+        
+        // 动画控制变量
+        let animating = false;
+        let animFrameId = null;
+        let animStartTime = 0;
+        let animDuration = 1400;        // 动画持续时间 ms
+        let startRotationMod = 0;
+        let totalDeltaRad = 0;          // 总旋转增量 (包含整圈+随机偏移)
+        
+        // 固定指针方向 (指向正上方，即 -PI/2 弧度)
+        const FIXED_POINTER_ANGLE = -Math.PI / 2;
+        
+        // ---------- 辅助函数: 标准化弧度到 [0, 2PI) ----------
+        function normalizeAngle(angle) {
+            angle = angle % (Math.PI * 2);
+            if (angle < 0) angle += Math.PI * 2;
+            return angle;
+        }
+        
+        // ---------- 根据当前转盘旋转弧度，获取指针所指的奖品信息 ----------
+        function getCurrentPrize(rotationRad) {
+            // 指针世界方向固定 FIXED_POINTER_ANGLE，转盘旋转了 rotationRad
+            // 原始转盘上的角度 = 指针世界角度 - 旋转弧度
+            let rawAngle = FIXED_POINTER_ANGLE - rotationRad;
+            rawAngle = normalizeAngle(rawAngle);
+            // 查找所在扇区
+            for (let i = 0; i < segmentsAngles.length; i++) {
+                const seg = segmentsAngles[i];
+                if (rawAngle >= seg.start && rawAngle < seg.end) {
+                    return { index: i, value: seg.value, shortName: seg.shortName, displayText: seg.display };
+                }
+            }
+            // 浮点边界保护
+            if (Math.abs(rawAngle - (Math.PI*2)) < 1e-6 || Math.abs(rawAngle) < 1e-6) {
+                return { index: 0, value: segmentsAngles[0].value, shortName: segmentsAngles[0].shortName, displayText: segmentsAngles[0].display };
+            }
+            return { index: 0, value: segmentsAngles[0].value, shortName: segmentsAngles[0].shortName };
+        }
+        
+        // ---------- 绘制转盘 (20个扇区，白色区域为谢谢参与) ----------
+        function drawWheel(rotationRad) {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, width, height);
+            ctx.save();
+            
+            // 绘制每个扇形
+            for (let i = 0; i < SEGMENT_COUNT; i++) {
+                const seg = segmentsAngles[i];
+                const start = seg.start + rotationRad;
+                const end = seg.end + rotationRad;
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, start, end);
+                ctx.closePath();
+                ctx.fillStyle = seg.color;
+                ctx.fill();
+                ctx.save();
+                ctx.strokeStyle = "#FFF8E7";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            }
+            
+            // 绘制分割线 (增强视觉效果)
+            ctx.beginPath();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#FFF0C0";
+            for (let i = 0; i < SEGMENT_COUNT; i++) {
+                const angle = i * ANGLE_STEP + rotationRad;
+                const x1 = centerX + (radius - 3) * Math.cos(angle);
+                const y1 = centerY + (radius - 3) * Math.sin(angle);
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x1, y1);
+                ctx.stroke();
+            }
+            
+            // 绘制扇区文字 (白色区域显示“谢谢”，奖项显示金额)
+            const fontSizeBase = Math.floor(radius * 0.085);
+            ctx.font = `bold ${fontSizeBase}px "Segoe UI", "Microsoft YaHei", "PingFang SC"`;
+            ctx.fillStyle = "#1f2a0e";
+            ctx.shadowBlur = 0;
+            
+            for (let i = 0; i < SEGMENT_COUNT; i++) {
+                const seg = segmentsAngles[i];
+                // 扇形中间弧度 (原始中间弧度 + 旋转偏移)
+                const midRaw = seg.start + ANGLE_STEP / 2;
+                const midAngle = midRaw + rotationRad;
+                const textRadius = radius * 0.68;  // 半径位置适中
+                const x = centerX + textRadius * Math.cos(midAngle);
+                const y = centerY + textRadius * Math.sin(midAngle);
+                
+                let displayText = "";
+                if (seg.value === 0) {
+                    displayText = "谢谢";
+                } else if (seg.value === 100) {
+                    displayText = "¥100";
+                } else if (seg.value === 50) {
+                    displayText = "¥50";
+                } else if (seg.value === 20) {
+                    displayText = "¥20";
+                } else {
+                    displayText = seg.shortName;
+                }
+                
+                // 针对白色区域文字颜色加深，其他区域深色底纹保证可读
+                ctx.save();
+                ctx.shadowBlur = 1;
+                ctx.shadowColor = "rgba(255,255,200,0.6)";
+                if (seg.value === 0) {
+                    ctx.fillStyle = "#4a3a28";
+                    ctx.font = `500 ${fontSizeBase}px "Segoe UI", "Microsoft YaHei"`;
+                } else {
+                    ctx.fillStyle = "#1f2f0c";
+                    ctx.font = `bold ${fontSizeBase}px "Segoe UI", "Microsoft YaHei"`;
+                }
+                // 文字居中对齐调整偏移
+                ctx.fillText(displayText, x - 12, y + 6);
+                ctx.restore();
+            }
+            
+            // 绘制内圈装饰
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius * 0.12, 0, Math.PI * 2);
+            ctx.fillStyle = "#F7D44A";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius * 0.08, 0, Math.PI * 2);
+            ctx.fillStyle = "#E6B422";
+            ctx.fill();
+            
+            // 绘制外圈金属质感
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 6, 0, Math.PI * 2);
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = "#E5B83C";
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 2, 0, Math.PI * 2);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#FFE8B0";
+            ctx.stroke();
+            
+            ctx.restore();
+            
+            // 中心高光圆点 (覆盖轴心)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius * 0.09, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFD966";
+            ctx.shadowBlur = 6;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius * 0.05, 0, Math.PI * 2);
+            ctx.fillStyle = "#F7B32B";
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+        
+        // ---------- 动画旋转 (至少转2圈以上，最多6圈) ----------
+        function startAnimation() {
+            if (animating) return;
+            
+            // 随机圈数: 2圈 到 6圈之间 (确保大于1圈)
+            const minFullRotations = 2;
+            const maxFullRotations = 6;
+            const fullRotations = minFullRotations + Math.random() * (maxFullRotations - minFullRotations);
+            // 随机最终偏移弧度 [0, 2PI)
+            const randomOffset = Math.random() * Math.PI * 2;
+            // 总增量弧度 = 整圈总弧度 + 随机偏移
+            const deltaRad = fullRotations * 2 * Math.PI + randomOffset;
+            totalDeltaRad = deltaRad;
+            
+            // 起始状态
+            startRotationMod = currentRotationMod;
+            animStartTime = performance.now();
+            animating = true;
+            spinBtn.disabled = true;
+            spinBtn.classList.add('disabled');
+            prizeDisplaySpan.innerHTML = "🌀 转转 🌀";
+            
+            function step(now) {
+                const elapsed = now - animStartTime;
+                let progress = Math.min(1, elapsed / animDuration);
+                // 缓动 easeOutCubic，停止平滑
+                const easeProgress = 1 - Math.pow(1 - progress, 3);
+                const currentTotalRotation = startRotationMod + totalDeltaRad * easeProgress;
+                const drawRotation = normalizeAngle(currentTotalRotation);
+                drawWheel(drawRotation);
+                
+                if (progress < 1) {
+                    animFrameId = requestAnimationFrame(step);
+                } else {
+                    // 动画完成，最终位置精确
+                    const finalTotalRotation = startRotationMod + totalDeltaRad;
+                    const finalMod = normalizeAngle(finalTotalRotation);
+                    currentRotationMod = finalMod;
+                    drawWheel(currentRotationMod);
+                    
+                    // 获取中奖结果
+                    const prize = getCurrentPrize(currentRotationMod);
+                    let resultText = '';
+                    if (prize.value === 0) {
+                        resultText = '谢谢参与 0元';
+                        prizeDisplaySpan.innerHTML = `😢 谢谢参与`;
+                    } else if (prize.value === 100) {
+                        resultText = '100元购物券 🎉';
+                        prizeDisplaySpan.innerHTML = `100 元`;
+                    } else if (prize.value === 50) {
+                        resultText = '50元购物券 🌟';
+                        prizeDisplaySpan.innerHTML = `50 元`;
+                    } else if (prize.value === 20) {
+                        resultText = '20元购物券 🍀';
+                        prizeDisplaySpan.innerHTML = `20 元`;
+                    } else {
+                        resultText = `${prize.value}元购物券`;
+                        prizeDisplaySpan.innerHTML = `${prize.value} 元`;
+                    }
+                    
+                    // 添加微动画效果
+                    const resultDom = document.querySelector('.prize-value');
+                    if (resultDom) {
+                        resultDom.style.transform = 'scale(1.1)';
+                        setTimeout(() => { if(resultDom) resultDom.style.transform = ''; }, 200);
+                    }
+                    
+                    // 控制台输出验证圈数和奖项
+                    console.log(`转盘停止 | 总圈数: ${(totalDeltaRad/(2*Math.PI)).toFixed(2)}圈 | 获奖: ${prize.value === 0 ? '谢谢参与' : prize.value+'元'}`);
+                    
+                    animating = false;
+                    spinBtn.disabled = false;
+                    spinBtn.classList.remove('disabled');
+                    cancelAnimationFrame(animFrameId);
+                    animFrameId = null;
+                }
+            }
+            
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            animFrameId = requestAnimationFrame(step);
+        }
+        
+        // ---------- 重置画布尺寸 & 初始化绘制 ----------
+        function resizeAndDraw() {
+            // 固定画布分辨率500x500，样式自适应
+            canvas.width = 500;
+            canvas.height = 500;
+            width = 500;
+            height = 500;
+            centerX = width / 2;
+            centerY = height / 2;
+            radius = width * 0.44;   // 约220px，适合20个扇区显示文字
+            drawWheel(currentRotationMod);
+        }
+        
+        // 窗口大小自适应（不影响动画连续性，但仅重新绘制静态时）
+        window.addEventListener('resize', () => {
+            if (!animating) {
+                resizeAndDraw();
+            } else {
+                // 动画中保持尺寸变量一致，不影响动画循环的坐标系统
+                canvas.width = 500;
+                canvas.height = 500;
+                width = 500; height = 500;
+                centerX = 250; centerY = 250;
+                radius = 220;
+                // 当前动画step会继续使用全局变量绘制，无需额外动作
+            }
+        });
+        
+        // 开始转动事件
+        spinBtn.addEventListener('click', () => {
+            if (animating) return;
+            startAnimation();
+        });
+        
+        // 初始化转盘
+        function init() {
+            resizeAndDraw();
+            // 显示初始指向奖品（在起始0旋转下指针所指奖品）
+            const initPrize = getCurrentPrize(currentRotationMod);
+            if (initPrize.value === 0) {
+                prizeDisplaySpan.innerHTML = `谢谢参与`;
+            } else {
+                prizeDisplaySpan.innerHTML = `${initPrize.value} 元`;
+            }
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
